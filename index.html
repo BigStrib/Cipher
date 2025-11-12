@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Code Matrix — Mobile Friendly Cipher</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@0.278.0/dist/lucide.min.js"></script>
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-1: #04050a;
+      --bg-2: #0b1220;
+      --accent: #60a5fa;
+      --muted: #9aa4b2;
+    }
+    html,body{height:100%}
+    body{
+      font-family:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+      background: radial-gradient(800px 300px at 8% 6%, rgba(96,165,250,0.03), transparent 6%), linear-gradient(180deg,var(--bg-1),var(--bg-2));
+      color:#e8f0fb;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:18px;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+    }
+
+    /* App shell */
+    .app {
+      width:100%;
+      max-width:980px;
+      border-radius:14px;
+      overflow:hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.03);
+      box-shadow: 0 12px 50px rgba(2,6,23,0.65);
+    }
+
+    /* header */
+    .app-header {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:14px 16px;
+      border-bottom:1px solid rgba(255,255,255,0.02);
+      background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+      backdrop-filter: blur(6px);
+    }
+    .brand { display:flex; gap:12px; align-items:center; }
+    .logo {
+      width:44px; height:44px; display:grid; place-items:center;
+      background: linear-gradient(135deg,#0ea5e9,#7c3aed);
+      border-radius:10px;
+      box-shadow: 0 8px 24px rgba(59,130,246,0.10);
+      border:1px solid rgba(255,255,255,0.04);
+    }
+
+    /* main content layout */
+    .content {
+      padding:14px;
+      display:grid;
+      gap:14px;
+      grid-template-columns: 1fr 360px;
+    }
+    @media (max-width:980px){
+      .content { grid-template-columns: 1fr; padding:12px; gap:12px; }
+    }
+
+    /* matching panel style */
+    .panel {
+      border-radius:12px;
+      padding:12px;
+      border:1px solid rgba(255,255,255,0.03);
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+      box-shadow: 0 8px 26px rgba(3,7,20,0.55);
+    }
+
+    /* shared input style for both English & Cipher (identical visual) */
+    .input-area {
+      width:100%;
+      height:220px;                 /* fixed height — internal scroll */
+      max-height:46vh;
+      min-height:150px;
+      overflow-y:auto;              /* internal scrolling */
+      resize:none;                  /* prevent drag-to-resize */
+      padding:14px;
+      border-radius:10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.008), rgba(255,255,255,0.006));
+      border:1px solid rgba(255,255,255,0.03);
+      color:#e9f2ff;
+      font-size:15px;
+      line-height:1.5;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+      -webkit-overflow-scrolling: touch; /* smooth touch scroll */
+    }
+
+    /* invisible scrollbar but still scrollable */
+    .input-area {
+      scrollbar-width: none; /* firefox */
+      -ms-overflow-style: none; /* IE 10+ */
+	  background-color: #04050a; 
+    }
+    .input-area::-webkit-scrollbar { width: 0; height: 0; } /* Chrome/Safari */
+    .input-area:focus { outline: none; box-shadow: 0 8px 28px rgba(96,165,250,0.10); border-color: rgba(96,165,250,0.6); transform: translateY(-1px);
+    background-color: #04050a; 
+	}
+
+    /* controls */
+    .btn {
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 12px; border-radius:10px; font-weight:600;
+      border:1px solid rgba(255,255,255,0.03);
+      background: linear-gradient(90deg, rgba(255,255,255,0.012), transparent);
+      color:#eaf4ff; cursor:pointer;
+      transition: transform .12s, box-shadow .12s;
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn:hover{ transform: translateY(-3px); box-shadow: 0 8px 26px rgba(59,130,246,0.06); }
+    .btn-primary { background: linear-gradient(90deg, rgba(96,165,250,0.14), rgba(124,58,237,0.08)); border: 1px solid rgba(96,165,250,0.10); color:#eaf6ff; }
+
+    .muted { color: var(--muted); font-size:0.86rem; }
+    .chip { padding:6px 8px; border-radius:999px; background: rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.02); font-size:0.82rem; }
+
+    /* collapsible key panel */
+    .key-grid { display:grid; grid-template-columns: repeat(6,1fr); gap:8px; background-color: #04050a;  margin-top:10px; }
+    @media (max-width:900px){ .key-grid { grid-template-columns: repeat(4,1fr); } }
+    .key-card { background: rgba(255,255,255,0.012); border-radius:8px; padding:8px; text-align:center; border:1px solid rgba(255,255,255,0.02); }
+    .key-symbol { color: var(--accent); font-weight:700; font-size:1.1rem; }
+
+    /* footer */
+    .footer { padding:12px; text-align:center; color:var(--muted); font-size:0.86rem; border-top:1px solid rgba(255,255,255,0.02); }
+
+    /* ensure tap targets are comfortable on mobile */
+    .tap-large { padding:12px 14px; border-radius:12px; }
+  </style>
+</head>
+<body>
+
+  <div class="app" role="application" aria-label="Code Matrix cipher">
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="8" height="8" rx="1"></rect>
+            <rect x="13" y="3" width="8" height="8" rx="1"></rect>
+            <rect x="3" y="13" width="8" height="8" rx="1"></rect>
+            <rect x="13" y="13" width="8" height="8" rx="1"></rect>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold">Code Matrix <span class="text-xs muted">1.0</span></h1>
+          <p class="muted">Mobile-first · Paste into either box to translate</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="downloadBtn" class="btn btn-primary tap-large" title="Download both panes as .txt">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Download
+        </button>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="content" role="main">
+      <!-- Left: English (also identical visual to cipher) -->
+      <section class="panel" aria-labelledby="englishLabel">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 id="englishLabel" class="text-sm font-semibold">English</h2>
+            <p class="muted">Type or paste English here. Auto-translates to Cipher.</p>
+          </div>
+          <div class="muted chip" id="engStats">Chars: 0 · Words: 0</div>
+        </div>
+
+        <div class="mt-3">
+          <!-- BOTH textareas use the same 'input-area' style -->
+          <textarea id="englishTextArea" class="input-area" placeholder="Type or paste your English text here..." aria-label="English input"></textarea>
+        </div>
+		
+	
+		
+		
+		
+
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <div class="muted small">Realtime · Bidirectional</div>
+          <div class="flex gap-2">
+            <button id="copyEnglishBtn" class="btn" title="Copy English text">Copy</button>
+            <button id="selectEnglishBtn" class="btn" title="Select English">Select</button>
+            <button id="clearBtn" class="btn" title="Clear both">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Cipher (identical styling) -->
+      <aside class="panel" aria-labelledby="cipherLabel">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 id="cipherLabel" class="text-sm font-semibold">Cipher</h2>
+            <p class="muted">Paste cipher here to translate back to English.</p>
+          </div>
+          <div class="muted chip">Bidirectional</div>
+        </div>
+
+        <div class="mt-3">
+          <textarea id="customTextArea" class="input-area" placeholder="Cipher output / input. Paste cipher to translate back." aria-label="Cipher input"></textarea>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <div class="muted small">Fixed height, internal scroll</div>
+          <div class="flex gap-2">
+            <button id="copyCustomBtn" class="btn" title="Copy cipher text">Copy</button>
+            <button id="selectCustomBtn" class="btn" title="Select Cipher">Select</button>
+          </div>
+        </div>
+
+        <!-- Collapsible key (mobile-friendly): default collapsed -->
+        <div class="mt-4">
+          <button id="toggleKeyBtn" class="btn w-full" aria-expanded="false" aria-controls="keyPanel">Show key (A → Symbol)</button>
+
+          <div id="keyPanel" class="mt-3 hidden">
+            <div class="muted text-xs">Tap a symbol to insert it at the caret in the focused box.</div>
+            <div id="keyGrid" class="key-grid mt-2"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <div class="footer">
+      No storage, no persistence — everything runs in memory. Paste into either box to translate.
+    </div>
+  </div>
+
+  <!-- Logic (modular & commented) -->
+  <script type="module">
+    // Render lucide icons in markup if any (keeps icons crisp)
+    if (window.lucide && lucide.createIcons) {
+      try { lucide.createIcons(); } catch(e) { /* ignore */ }
+    }
+
+    /* ---------------------------
+       Cipher mapping (kept in-memory only)
+       --------------------------- */
+    const englishToCustomMap = {
+      'a': '¤', 'b': '§', 'c': '†', 'd': '‡', 'e': '^',
+      'f': '⁂', 'g': '•', 'h': '⁑', 'i': '¶', 'j': '⁋',
+      'k': '※', 'l': '‖', 'm': '‗', 'n': '⌱', 'o': '⌂',
+      'p': '⌐', 'q': '⌠', 'r': '∫', 's': '⌡', 't': '⌕',
+      'u': '≡', 'v': '≈', 'w': '∴', 'x': '∝', 'y': '∞',
+      'z': '⊛'
+    };
+    // Reverse mapping (symbol -> letter)
+    const customToEnglishMap = Object.fromEntries(Object.entries(englishToCustomMap).map(([k,v]) => [v,k]));
+
+    /* ---------------------------
+       DOM references
+       --------------------------- */
+    const englishTextArea = document.getElementById('englishTextArea');
+    const customTextArea  = document.getElementById('customTextArea');
+    const copyEnglishBtn  = document.getElementById('copyEnglishBtn');
+    const copyCustomBtn   = document.getElementById('copyCustomBtn');
+    const selectEnglishBtn = document.getElementById('selectEnglishBtn');
+    const selectCustomBtn = document.getElementById('selectCustomBtn');
+    const downloadBtn     = document.getElementById('downloadBtn');
+    const clearBtn        = document.getElementById('clearBtn');
+    const engStats        = document.getElementById('engStats');
+    const toggleKeyBtn    = document.getElementById('toggleKeyBtn');
+    const keyPanel        = document.getElementById('keyPanel');
+    const keyGrid         = document.getElementById('keyGrid');
+
+    let isUpdating = false; // avoid mutual-update loops
+
+    /* ---------------------------
+       Translation helpers
+       --------------------------- */
+    function translateToCustom(text) {
+      if (!text) return '';
+      let out = '';
+      for (const ch of text) {
+        const lower = ch.toLowerCase();
+        out += englishToCustomMap[lower] ?? ch;
+      }
+      return out;
+    }
+
+    function translateToEnglish(text) {
+      if (!text) return '';
+      let out = '';
+      for (const ch of text) {
+        out += customToEnglishMap[ch] ?? ch;
+      }
+      return out;
+    }
+
+    /* ---------------------------
+       Event listeners: bidirectional
+       --------------------------- */
+    englishTextArea.addEventListener('input', (e) => {
+      if (isUpdating) return;
+      isUpdating = true;
+      const t = e.target.value;
+      customTextArea.value = translateToCustom(t);
+      updateEngStats(t);
+      isUpdating = false;
+    });
+
+    customTextArea.addEventListener('input', (e) => {
+      if (isUpdating) return;
+      isUpdating = true;
+      const t = e.target.value;
+      englishTextArea.value = translateToEnglish(t);
+      updateEngStats(englishTextArea.value);
+      isUpdating = false;
+    });
+
+    /* ---------------------------
+       Buttons: select, copy, download, clear
+       --------------------------- */
+    selectEnglishBtn.addEventListener('click', () => { englishTextArea.select(); englishTextArea.focus(); });
+    selectCustomBtn.addEventListener('click', () => { customTextArea.select(); customTextArea.focus(); });
+
+    async function copyToClipboard(text, btn) {
+      if (!text) { flash(btn, 'Nothing to copy', true); return; }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        flash(btn, 'Copied!');
+      } catch (err) {
+        flash(btn, 'Copy failed', true);
+      }
+    }
+
+    copyEnglishBtn.addEventListener('click', () => copyToClipboard(englishTextArea.value, copyEnglishBtn));
+    copyCustomBtn.addEventListener('click', () => copyToClipboard(customTextArea.value, copyCustomBtn));
+
+    downloadBtn.addEventListener('click', () => {
+      const content = `--- English ---\n\n${englishTextArea.value}\n\n--- Cipher ---\n\n${customTextArea.value}\n`;
+      const blob = new Blob([content], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'code-matrix.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      flash(downloadBtn, 'Downloaded');
+    });
+
+    clearBtn.addEventListener('click', () => {
+      englishTextArea.value = '';
+      customTextArea.value = '';
+      updateEngStats('');
+      flash(clearBtn, 'Cleared');
+    });
+
+    /* ---------------------------
+       Small UI helper: flash status on a button
+       --------------------------- */
+    function flash(btn, message, isError=false) {
+      const orig = btn.innerHTML;
+      const origBg = btn.style.background;
+      btn.innerHTML = message;
+      btn.style.background = isError ? 'linear-gradient(90deg, rgba(239,68,68,0.14), rgba(239,68,68,0.06))' : 'linear-gradient(90deg, rgba(34,197,94,0.14), rgba(34,197,94,0.06))';
+      setTimeout(()=> {
+        btn.innerHTML = orig;
+        btn.style.background = origBg || '';
+      }, 1100);
+    }
+
+    /* ---------------------------
+       Stats
+       --------------------------- */
+    function updateEngStats(text){
+      const chars = text.length;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      engStats.textContent = `Chars: ${chars} · Words: ${words}`;
+    }
+
+    /* ---------------------------
+       Collapsible key panel (mobile-friendly)
+       --------------------------- */
+    function buildKeyGrid(){
+      keyGrid.innerHTML = '';
+      for (const [letter, symbol] of Object.entries(englishToCustomMap)) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'key-card';
+        card.innerHTML = `<div class="text-xs font-medium">${letter.toUpperCase()}</div><div class="key-symbol">${symbol}</div>`;
+        // Insert symbol into focused textarea at caret on tap
+        card.addEventListener('click', () => {
+          const active = document.activeElement;
+          insertAtCursor(active, symbol);
+          // trigger input event so translations update
+          active && active.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        keyGrid.appendChild(card);
+      }
+    }
+
+    // Insert at caret for textarea/input; default to appending to english if unfocused
+    function insertAtCursor(el, text) {
+      if (!el || (el.tagName !== 'TEXTAREA' && el.tagName !== 'INPUT')) {
+        englishTextArea.value += text;
+        englishTextArea.focus();
+        return;
+      }
+      const start = el.selectionStart ?? el.value.length;
+      const end   = el.selectionEnd ?? el.value.length;
+      const before = el.value.substring(0, start);
+      const after  = el.value.substring(end);
+      el.value = before + text + after;
+      const pos = start + text.length;
+      el.selectionStart = el.selectionEnd = pos;
+      el.focus();
+    }
+
+    toggleKeyBtn.addEventListener('click', () => {
+      const isHidden = keyPanel.classList.contains('hidden');
+      if (isHidden) {
+        keyPanel.classList.remove('hidden');
+        toggleKeyBtn.setAttribute('aria-expanded','true');
+      } else {
+        keyPanel.classList.add('hidden');
+        toggleKeyBtn.setAttribute('aria-expanded','false');
+      }
+    });
+
+    /* ---------------------------
+       Mobile UX: scroll into view on focus so keyboard won't hide field
+       --------------------------- */
+    [englishTextArea, customTextArea].forEach(ta => {
+      ta.addEventListener('focus', () => {
+        setTimeout(()=> ta.scrollIntoView({behavior:'smooth', block:'center'}), 260);
+      });
+    });
+
+    /* ---------------------------
+       Init: build key grid & sample text
+       --------------------------- */
+    buildKeyGrid();
+    setTimeout(()=> {
+      const sample = 'Meet me at dawn — bring the key.';
+      englishTextArea.value = sample;
+      customTextArea.value = translateToCustom(sample);
+      updateEngStats(sample);
+    }, 350);
+
+    /* ---------------------------
+       No localStorage: intentionally omitted
+       --------------------------- */
+  </script>
+</body>
+</html>
