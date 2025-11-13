@@ -4,7 +4,6 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <title>Code Matrix — Cipher  †⌂‡^ ‗¤⌕∫¶∝ — †¶⌐⁑^∫</title>
-   
 
 <!-- Tailwind CDN -->
 <script src="https://cdn.tailwindcss.com"></script>
@@ -139,7 +138,13 @@ const englishToCustomMap = {
 '.':'●',',':'◦','?':'¿','!':'¡','"':'“','\'':'‘','-':'–','_':'—','=':'≈','+':'⊕','/':'÷','\\':'∖',':':'∶',';':'⁏','(':'❨',')':'❩','[':'❲',']':'❳','{':'❴','}':'❵','@':'※','#':'⨀','$':'§','%':'‰','&':'⅋','*':'✱','<':'⪽','>':'⪾','|':'│','~':'˜','`':'‵'
 };
 
-const customToEnglishMap = Object.fromEntries(Object.entries(englishToCustomMap).map(([k,v])=>[v,k]));
+const UPPERCASE_MARKER = "'";
+for (const [k, v] of Object.entries({...englishToCustomMap})) {
+  if (/[a-z]/.test(k)) englishToCustomMap[k.toUpperCase()] = UPPERCASE_MARKER + v;
+}
+
+const customToEnglishMap = {};
+for (const [k, v] of Object.entries(englishToCustomMap)) customToEnglishMap[v] = k;
 
 const englishTextArea = document.getElementById('englishTextArea');
 const customTextArea  = document.getElementById('customTextArea');
@@ -155,11 +160,36 @@ const keyGrid         = document.getElementById('keyGrid');
 
 let isUpdating = false;
 
-// Translation functions
-function translateToCustom(text){ if(!text) return ''; return Array.from(text).map(c=>englishToCustomMap[c.toLowerCase()]??c).join(''); }
-function translateToEnglish(text){ if(!text) return ''; return Array.from(text).map(c=>customToEnglishMap[c]??c).join(''); }
+// Translation
+function translateToCustom(text) {
+  if (!text) return '';
+  return Array.from(text).map(c => {
+    if (englishToCustomMap[c]) return englishToCustomMap[c];
+    return c;
+  }).join('');
+}
 
-// Event listeners for live translation
+function translateToEnglish(cipher) {
+  if (!cipher) return '';
+  let result = '';
+  for (let i = 0; i < cipher.length; i++) {
+    const c = cipher[i];
+    if (c === UPPERCASE_MARKER) {
+      const next = cipher[i + 1];
+      const found = Object.entries(englishToCustomMap).find(([k, v]) => v === next);
+      if (found) {
+        result += found[0].toUpperCase();
+        i++;
+      } else result += next;
+    } else {
+      const found = Object.entries(englishToCustomMap).find(([k, v]) => v === c);
+      result += found ? found[0] : c;
+    }
+  }
+  return result;
+}
+
+// Listeners
 englishTextArea.addEventListener('input', e=>{
   if(isUpdating) return;
   isUpdating=true;
@@ -167,6 +197,7 @@ englishTextArea.addEventListener('input', e=>{
   updateEngStats(e.target.value);
   isUpdating=false;
 });
+
 customTextArea.addEventListener('input', e=>{
   if(isUpdating) return;
   isUpdating=true;
@@ -180,11 +211,7 @@ selectEnglishBtn.addEventListener('click', ()=>{ englishTextArea.select(); engli
 selectCustomBtn.addEventListener('click', ()=>{ customTextArea.select(); customTextArea.focus(); });
 copyEnglishBtn.addEventListener('click', ()=>navigator.clipboard.writeText(englishTextArea.value));
 copyCustomBtn.addEventListener('click', ()=>navigator.clipboard.writeText(customTextArea.value));
-clearBtn.addEventListener('click', ()=>{
-  englishTextArea.value='';
-  customTextArea.value='';
-  updateEngStats('');
-});
+clearBtn.addEventListener('click', ()=>{ englishTextArea.value=''; customTextArea.value=''; updateEngStats(''); });
 
 // Stats
 function updateEngStats(text){
@@ -197,16 +224,18 @@ function updateEngStats(text){
 function buildKeyGrid(){
   keyGrid.innerHTML='';
   for(const [letter,symbol] of Object.entries(englishToCustomMap)){
-    const card=document.createElement('button');
-    card.type='button';
-    card.className='key-card';
-    card.innerHTML=`<div class="text-xs font-medium">${letter}</div><div class="key-symbol">${symbol}</div>`;
-    card.addEventListener('click', ()=>{
-      const active=document.activeElement;
-      insertAtCursor(active,symbol);
-      active?.dispatchEvent(new Event('input',{bubbles:true}));
-    });
-    keyGrid.appendChild(card);
+    if(letter.length===1 && letter.toLowerCase()===letter){
+      const card=document.createElement('button');
+      card.type='button';
+      card.className='key-card';
+      card.innerHTML=`<div class="text-xs font-medium">${letter}/${letter.toUpperCase()}</div><div class="key-symbol">${symbol}</div>`;
+      card.addEventListener('click', ()=>{
+        const active=document.activeElement;
+        insertAtCursor(active,symbol);
+        active?.dispatchEvent(new Event('input',{bubbles:true}));
+      });
+      keyGrid.appendChild(card);
+    }
   }
 }
 
@@ -220,25 +249,24 @@ function insertAtCursor(el,text){
 
 // Toggle key
 toggleKeyBtn.addEventListener('click', ()=>{
-  const hidden=keyPanel.classList.contains('hidden');
   keyPanel.classList.toggle('hidden');
-  toggleKeyBtn.setAttribute('aria-expanded', hidden?'true':'false');
+  toggleKeyBtn.setAttribute('aria-expanded', !keyPanel.classList.contains('hidden'));
 });
 
 [englishTextArea, customTextArea].forEach(ta=>{
   ta.addEventListener('focus', ()=>setTimeout(()=>ta.scrollIntoView({behavior:'smooth',block:'center'}),260));
 });
 
-// Clear text on load to avoid any previous session data
+// On load
 window.addEventListener('load', () => {
   englishTextArea.value='';
   customTextArea.value='';
   updateEngStats('');
+  buildKeyGrid();
 });
-
-buildKeyGrid();
 </script>
 </body>
 </html>
+
 
 
