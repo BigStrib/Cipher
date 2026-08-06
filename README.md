@@ -1,0 +1,1 @@
+A secret language website where you type in English and translate it to a made up language. Then copy that code and send it to your friends. They then log in paste the secret language and have it translated back into English. 
